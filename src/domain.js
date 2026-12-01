@@ -106,7 +106,7 @@ export function requestAmounts(lines) {
   const scheduled = sumAmounts(lines.filter((line) => procedureFor(line)?.pricing !== "pac").map(amountFor));
   const charged = sumAmounts(lines.filter((line) => procedureFor(line)?.pricing === "pac").map(amountFor));
   const totalDeductions = sumAmounts(Object.values(deductions));
-  return { scheduled, charged, deductions, totalDeductions, totalLoa: scheduled === null || charged === null || totalDeductions === null ? null : scheduled + charged - totalDeductions };
+  return { scheduled, charged, deductions, totalDeductions, totalLoa: scheduled === null || charged === null || totalDeductions === null ? null : scheduled + charged };
 }
 export function deductionOptions(_line, { type, member, date }) {
   const options = [];

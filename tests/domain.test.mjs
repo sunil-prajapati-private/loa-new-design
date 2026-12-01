@@ -122,7 +122,7 @@ test('Request summary keeps agreed CPT amounts, PAC charges and itemized deducti
   assert.equal(summary.deductions.PhilHealth, 15025);
   assert.equal(summary.deductions['Senior Citizen'], 0);
   assert.equal(summary.totalDeductions, 18085);
-  assert.equal(summary.totalLoa, 271990);
+  assert.equal(summary.totalLoa, 290075);
   assert.equal(deductionTotal(lines[0]), 12075);
 });
 
@@ -158,9 +158,9 @@ test('A retained Senior Citizen deduction cannot pass after switching to a young
   assert(lineErrors(line, 'DENT', MEMBERS[0], context).some(message => message.includes('Remove Senior Citizen')));
 });
 
-test('Total LOA subtracts deductions without silently clamping a negative result', () => {
+test('Total LOA reports gross charges while deductions remain separate', () => {
   const line = newLine('m1', diagnoses, { code: 'DEMO-M01', deductions: { PhilHealth: '500' } });
-  assert.equal(requestAmounts([line]).totalLoa, -5000);
+  assert.equal(requestAmounts([line]).totalLoa, 45000);
   assert.deepEqual(requestAmounts([]), { scheduled: 0, charged: 0, deductions: { PhilHealth: 0, 'Senior Citizen': 0, 'PWD discount': 0, 'Other discount': 0 }, totalDeductions: 0, totalLoa: 0 });
 });
 
@@ -351,14 +351,14 @@ test('Diagnosis defaults use Other Diagnosis from the third diagnosis and Today 
 });
 
 
-test('Total LOA requires both scheduled and PAC amounts, and subtracts deductions once', () => {
+test('Total LOA requires both scheduled and PAC amounts, and records deductions separately', () => {
   const scheduled = newLine('m1', diagnoses, { code: 'DEMO-ER01', deductions: { PhilHealth: '300' } });
   const pac = newLine('m1', diagnoses, { code: 'DEMO-ER03', quantity: '2', charge: '650' });
-  assert.equal(requestAmounts([scheduled, pac]).totalLoa, 155000);
+  assert.equal(requestAmounts([scheduled, pac]).totalLoa, 185000);
   assert.equal(requestAmounts([scheduled, { ...pac, charge: '' }]).totalLoa, null);
   assert.equal(requestAmounts([{ ...scheduled, stale: true }, pac]).totalLoa, null);
   assert.equal(requestAmounts([scheduled, { ...pac, deductions: { 'Other discount': '' } }]).totalLoa, null);
-  assert.equal(requestAmounts([{ ...scheduled, deductions: { PhilHealth: '1500' } }, pac]).totalLoa, 35000);
+  assert.equal(requestAmounts([{ ...scheduled, deductions: { PhilHealth: '1500' } }, pac]).totalLoa, 185000);
 });
 
 
@@ -371,7 +371,7 @@ test('The same RVS can appear on three or more independent lines and contributes
   assert.equal(requestAmounts(lines).totalLoa, 3750000);
   assert(selectableProcedures('m2', 'OLP', lines).some(p => p.code === 'DEMO-R01'));
   const edited = lines.map((line, index) => index === 1 ? { ...line, quantity: '2', deductions: { PhilHealth: '100' } } : line);
-  assert.equal(requestAmounts(edited).totalLoa, 4990000);
+  assert.equal(requestAmounts(edited).totalLoa, 5000000);
   assert.equal(lines[0].quantity, '1');
   assert.deepEqual(lines[2].deductions, {});
   const fourth = newLine('m2', selected, { code: 'DEMO-R01', modifier: 'Right' });
