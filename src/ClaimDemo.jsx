@@ -8,7 +8,7 @@ import { MEMBERS, ORGANISATIONS } from './data.js';
 import { dateLabel, money } from './domain.js';
 import { canEnterClaimAmount, claimAmount, claimErrors, claimSample } from './claimDomain.js';
 
-export default function ClaimDemo({ onNavigate }) {
+export default function ClaimDemo({ onNavigate, active = true }) {
   const [reference, setReference] = useState('DEMO-LOA-2001');
   const [claim, setClaim] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -22,6 +22,8 @@ export default function ClaimDemo({ onNavigate }) {
   const [notice, setNotice] = useState('');
   const timer = useRef(); const upload = useRef(); const errorRef = useRef();
   useEffect(() => () => clearTimeout(timer.current), []);
+  if (!active) return null;
+
   const errors = claimErrors(claim, serviceDate, files);
   const amounts = claim?.lines.map(claimAmount) ?? [];
   const total = amounts.some(value => value === null) ? null : amounts.reduce((sum, value) => sum + value, 0);

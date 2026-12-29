@@ -1,11 +1,35 @@
-# GoPartner LOA design demo
+# GoPartner LOA and Claims demo
 
 A standalone React frontend for public design review. Uses a copy of the existing provider portal MUI theme, its current logo, 64px header, compact navigation rail, blue section headings, form controls and sticky actions. It does not import portal authentication, stores, HTTP clients, environment files or backend code.
 
-## Try the journeys
+## Walk through the listings
 
-- **Dental & tooth selection:** member lookup, three independent procedure lines, doctor-specific procedure dropdown, tooth chart, quadrant selection and sample extracted-tooth history.
-- **Fee schedule + PAC:** read-only scheduled amounts alongside an editable total line charge. Use the procedure dropdown for laterality examples.
+Open the [LOA list](https://sunil-prajapati-private.github.io/loa-new-design/) or [Claims list](https://sunil-prajapati-private.github.io/loa-new-design/#claims). Use the first two icons on the left to switch lists. The demo starts as Westfield Hospital.
+
+1. **Start a search.** Both pages open with filters and a Search button. Opening the page, typing, changing a status tab or resetting the form leaves the list empty. Click **Search** to load sample summaries for 15–22 December 2026. Last updated and availment have separate date ranges. Use both last updated dates or an exact record code.
+2. **Find a member.** Open the member search, enter `Santos` in Last name and click **Search**. Use **Next** for more matches. Switch Search by to Card number and try `880142`. **View LOAs** or **View claims** searches with the selected member and the current filters.
+3. **Find an affiliated doctor.** Use **Reset**, open the doctor search and either click **Search** to see the hospital directory or enter last name `Lim`. Choose Jose Lim, code `D02`. Historical affiliations remain available for finding earlier services. The listing directory is independent of the creation form's doctor catalogue.
+4. **Inspect one LOA.** Expand `OP_CL-1042` using the arrow in Actions. The second line matches Jose Lim. The three lines show their own services, doctors, hospital, availment ranges and decisions. The summary uses the parent status. Try setting both availment dates to 20 December 2026. A matching service qualifies the parent and expansion still shows every permitted line for that parent.
+5. **Review a claim.** Open Linked claims for `OP_CL-1042` and select `CL-2042`, or search Claims by exact claim code or linked LOA code. Westfield sees two lines. Under the account initials, switch to Dr. Lea Cruz and repeat the search to see the line payable to that physician. A physician can filter by hospital. Switch back to Westfield to add an LOA.
+6. **Try the actions.** Use Columns, Refresh, pagination and export. LOA export covers all matching summaries in CSV, XLS or XLSX. Claims export covers the current page. View a sample LOA, download a sample PDF, cancel pending `IP-1038` or try the row-level claim action on `EM-1060`. Reload to undo the in-memory changes.
+
+## Walk through Add LOA
+
+Open **Add LOA** from the list or [open the form directly](https://sunil-prajapati-private.github.io/loa-new-design/#loa-add). The original request, member, clinical, procedures and document sections remain in place.
+
+1. Choose **Dental & tooth selection** for a prefilled request. Open the requesting doctor search, use last name `Navarro` or switch to Provider code and enter `D1`. Click **Search**, then **Select**. A blank name search also lists eligible doctors.
+2. In Clinical details, click **Search and add diagnosis**. Enter `Pulpitis` in Description or select Code and enter `K04.0`. Click **Search** and **Select**. A selected diagnosis disappears from future results until removed.
+3. Choose **Add Procedure**. Use the line's doctor search to select `Villanueva`. Open the procedure search, enter `Oral examination` or use exact code `DEMO-D01`. Select the procedure, check the price and save. Editing a line uses the same picker. Changing a doctor still requires reconfirming an existing procedure.
+4. Try **Fee schedule + PAC** to see a medical example. Search diagnoses by description `pain` or code `R10.9`. Procedure eligibility depends on the doctor, LOA type, consultation type and other saved lines. The demo keeps the existing rules for repeated RVS and dental sites.
+
+Search dialogs run on **Search** or Enter. Use at least three characters in a name or description, or enter an exact code. When both first and last names are supplied they must both match. Changing a search value clears the previous results. **Cancel** returns to the form without changing the field.
+
+**Add a Claim** opens the existing [Claim creation](https://sunil-prajapati-private.github.io/loa-new-design/#claim-add) scenarios. **LOA list** and **Claims list** return to the corresponding listing. The creation forms keep their own sample organisations and members and retain drafts as you switch screens. Simulated form submissions do not insert rows into the sample listings. Everything runs locally in the browser. There are no OHI calls or production measurements.
+
+## Existing creation scenarios
+
+- **Dental & tooth selection:** member lookup, three independent procedure lines, doctor-specific procedure search, tooth chart, quadrant selection and sample extracted-tooth history.
+- **Fee schedule + PAC:** read-only scheduled amounts alongside an editable total line charge. Use the procedure search for laterality examples.
 - **RVS doctors:** one selected doctor per procedure line, with repeat RVS selection supported.
 - **Demo scenarios:** switch fictional organisations or members. Medical organisation cannot enable Dental; Nico's sample plan has no Dental benefit.
 - **Find member:** exact matching against four fictional card+DOB pairs, with loading, success and no-match states.
@@ -53,8 +77,12 @@ npm run preview -- --base /loa-new-design/
 LOA_DEMO_URL=http://127.0.0.1:4178/loa-new-design/ npm run test:browser
 ```
 
-The earlier Sites URL is independent and is not removed by this workflow. This task changes hosting only; the documented prototype limitations, including incomplete package and inpatient flows, remain unchanged.
+The earlier Sites URL is independent of this GitHub Pages deployment.
 
+
+## Revision history
+
+The earlier review notes below record previous iterations. The walkthrough above reflects the current search and navigation.
 
 ## Business review revision — 24 November 2026
 
@@ -75,7 +103,7 @@ Amount policy is a **design proposal informed by the current implementation**: p
 
 Validation now includes 14 domain tests and browser journeys for both pages at 320, 375, 768 and 1440px, plus visual inspection of desktop and mobile captures.
 
-The separate procedure browse dialog and pricing-conflict sample have been removed from the review UI. Select procedures directly from the searchable dropdown.
+Use the procedure search dialog in Add or Edit to choose an eligible procedure by description or code.
 
 
 ## LOA review changes — 26 November 2026
@@ -159,7 +187,7 @@ The **Review notes → 26-point review verification** table is the current statu
 - Selected site-free procedures are excluded from Add search; Edit retains its own selection. Dental procedures remain available for another tooth/quadrant, subject to duplicate-site and request-wide unique-tooth checks. This retains the user’s explicit exception to review point 8.
 - The Today suffix is restricted to Dental, OP consultation, OP Lab and Inpatient. No Tomorrow suffix is used. The previously implemented sample three-day date window is unchanged.
 
-**Confirmed final formula (points 24/26): Total LOA Amount = Total agreed CPT amount + Estimated Additional Charges − Total deductions.** This supersedes the earlier CPT-minus-deductions / PAC-separate total and the review’s formula without deductions. Both summaries share the same calculation; PHP deductions remain underneath. Incomplete CPT, PAC or deduction values show pending, and a negative total is flagged rather than clamped.
+**Current calculation for points 24 and 26** — Total LOA Amount = Total agreed CPT amount + Estimated Additional Charges. Deductions appear separately underneath. The summary and review both show pending when required amounts are incomplete.
 
 Unresolved items are OHI Internal Remarks/history integration (1/6), business confirmation of the age default (7), actual room-specific rates (12), body-part grouping (14), related Surgical CPT/supply mappings and UAT verification (15), and provider-rate loading (19). ECU remains out of scope (16). Dates in the review are reported targets, not verified delivery commitments.
 

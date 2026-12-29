@@ -1,4 +1,4 @@
-import { verifyReviewUpdates } from "./review.browser.mjs";
+import { pickLookup, searchLookup, verifyReviewUpdates } from "./review.browser.mjs";
 import { chromium, expect } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 const channel = process.env.LOA_DEMO_BROWSER_CHANNEL === "bundled"
@@ -21,8 +21,12 @@ page.on("pageerror", (error) => errors.push(error.message));
 await page.route("**/*", (route) => { if (new URL(route.request().url()).origin !== allowedOrigin) { external.push(route.request().url()); return route.abort(); } return route.continue(); });
 try {
   await mkdir("test-results", { recursive: true });
-  await page.goto(origin);
+  await page.goto(new URL("#loa-add", origin).href);
   await expect(page.getByRole("heading", { name: "Request LOA", exact: true })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: /Search and add diagnosis/ })).toBeDisabled();
+  await pickLookup(page, "doctor", "Santos", "Dr. Clara Santos", "Last name");
+  await expect(page.getByRole("textbox", { name: /Requesting \/ attending doctor/ })).toHaveValue("Dr. Clara Santos");
+  await expect(page.locator("#request")).toContainText("Specialty: Periodontics");
   await page.getByRole("button", { name: "Find member", exact: true }).click();
   await expect(page.getByRole("button", { name: "Finding member…" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Alina Rivera" })).toBeVisible();
@@ -76,8 +80,7 @@ try {
   await complaintField.click();
   await page.getByRole("option", { name: "Others", exact: true }).click();
   // A new diagnosis applies to every saved line and remains independent when edited.
-  await page.getByRole("combobox", { name: "Search and add diagnosis" }).fill("gingivitis");
-  await page.getByRole("option", { name: /Chronic gingivitis/ }).click();
+  await pickLookup(page, "diagnosis", "gingivitis", "Chronic gingivitis");
   for (const line of await page.locator(".procedure-line").all()) await expect(line).toContainText("K05.1");
   await page.getByRole("button", { name: "Edit line 1", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Edit procedure line 1" })).toBeVisible();
@@ -96,15 +99,20 @@ try {
   await expect(page.locator(".line-validation")).toContainText("Keep at least one diagnosis");
   await page.getByRole("checkbox", { name: /K02.9/ }).check();
   await page.getByRole("button", { name: "Tooth 17", exact: true }).click();
-  await page.getByRole("combobox", { name: "Procedure code or description", exact: true }).click();
-  await expect(page.getByRole("option", { name: /Root canal treatment/ })).toBeVisible();
+  const procedurePopup = await searchLookup(page, "procedure", "Root canal");
+  await expect(procedurePopup.getByRole("row").filter({ hasText: "Root canal treatment" })).toBeVisible();
+  await procedurePopup.getByRole("textbox", { name: "Description" }).fill("Oral");
+  await expect(procedurePopup.getByRole("table")).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await page.getByRole("combobox", { name: "Procedure doctor", exact: true }).fill("Ethan");
-  await page.getByRole("option", { name: /Dr. Ethan Villanueva/ }).click();
+  await expect(page.getByRole("dialog", { name: "Edit procedure line 1" })).toBeVisible();
+  await pickLookup(page, "doctor", "Ethan", "Dr. Ethan Villanueva");
   await expect(page.getByRole("dialog")).toContainText("Specialty: Restorative dentistry");
   await expect(page.getByText("Doctor or request context changed.", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Reconfirm", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Allowed amount", exact: true })).toHaveValue("₱1,300.00");
+  const currentProcedure = await searchLookup(page, "procedure", "DEMO-D03", "Code");
+  await expect(currentProcedure.getByRole("table")).toContainText("₱1,300.00");
+  await currentProcedure.getByRole("button", { name: "Select", exact: true }).click();
   await page.screenshot({ animations: "disabled",  path: "test-results/desktop-procedure-popup.png" });
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.locator(".procedure-line").first()).not.toContainText("K05.1");
@@ -112,8 +120,7 @@ try {
   await expect(page.locator(".procedure-line").nth(2)).toContainText("Dr. Sofia Navarro");
   await expectUnobscured(page.getByRole("button", { name: "Edit line 1", exact: true }));
   // Later diagnoses are applied without restoring a deliberately excluded diagnosis.
-  await page.getByRole("combobox", { name: "Search and add diagnosis" }).fill("Pulpitis");
-  await page.getByRole("option", { name: /Pulpitis/ }).click();
+  await pickLookup(page, "diagnosis", "Pulpitis");
   await expect(page.locator(".procedure-line").first()).toContainText("K04.0");
   await expect(page.locator(".procedure-line").first()).not.toContainText("K05.1");
   await page.getByRole("button", { name: "Remove diagnosis K04.0" }).click();
@@ -121,8 +128,7 @@ try {
   // Any other line reserves its tooth, including for different procedure codes.
   await page.getByRole("button", { name: "Duplicate line 1", exact: true }).click();
   await expect(page.getByRole("button", { name: "Tooth 17 — used by another procedure", exact: true })).toBeDisabled();
-  await page.getByRole("combobox", { name: "Procedure code or description", exact: true }).fill("Periapical radiograph");
-  await page.getByRole("option", { name: /Periapical radiograph/ }).click();
+  await pickLookup(page, "procedure", "DEMO-D07", "Periapical radiograph", "Code");
   await expect(page.getByRole("button", { name: "Tooth 17 — used by another procedure", exact: true })).toBeDisabled();
   await page.getByRole("button", { name: "Tooth 18", exact: true }).click();
   await page.getByRole("button", { name: "Add procedure", exact: true }).click();
@@ -135,15 +141,13 @@ try {
   await expect(page.locator(".procedure-line")).toHaveCount(3);
   // Add is a draft too: cancellation never leaves a blank line behind.
   await page.getByRole("button", { name: "Add Procedure", exact: true }).click();
-  await page.getByRole("combobox", { name: "Procedure code or description", exact: true }).fill("Oral examination");
-  await page.getByRole("option", { name: /Oral examination/ }).click();
+  await pickLookup(page, "procedure", "Oral examination");
   await expect(page.getByRole("checkbox", { name: /K02.9/ })).toBeChecked();
   await expect(page.getByRole("checkbox", { name: /K05.1/ })).toBeChecked();
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(page.locator(".procedure-line")).toHaveCount(3);
   await page.getByRole("button", { name: "Add Procedure", exact: true }).click();
-  await page.getByRole("combobox", { name: "Procedure code or description", exact: true }).fill("Oral examination");
-  await page.getByRole("option", { name: /Oral examination/ }).click();
+  await pickLookup(page, "procedure", "Oral examination");
   await page.getByRole("button", { name: "Add procedure", exact: true }).click();
   await expect(page.locator(".procedure-line")).toHaveCount(4);
   await page.getByRole("button", { name: "Edit line 2", exact: true }).click();
@@ -158,7 +162,7 @@ try {
   const summary = page.getByRole("complementary", { name: "Request summary" });
   await expect(summary.locator(".deduction-total dd")).toHaveText("₱100.00");
   await expect(summary.locator(".summary-totals")).toContainText("₱4,650.00");
-  await expect(summary.locator(".loa-total")).toContainText("₱4,550.00");
+  await expect(summary.locator(".loa-total")).toContainText("₱4,650.00");
   await summary.scrollIntoViewIfNeeded();
   await page.screenshot({ animations: "disabled", path: "test-results/desktop-request-summary.png" });
   await page.getByRole("button", { name: "Review request", exact: true }).click();
@@ -194,15 +198,14 @@ try {
   await page.getByRole("tab", { name: "RVS doctors", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Alina Rivera" })).toBeVisible();
   await page.getByRole("button", { name: "Edit line 1", exact: true }).click();
-  await expect(page.getByRole("combobox", { name: "Main doctor" })).toHaveValue("Dr. Isabel Torres");
+  await expect(page.getByRole("textbox", { name: "Main doctor" })).toHaveValue("Dr. Isabel Torres");
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.getByRole("button", { name: "Review request", exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText("Dr. Isabel Torres");
   await page.getByRole("button", { name: "Back to edit" }).click();
   // Re-select and duplicate the same RVS; each line retains independent amounts.
   await page.getByRole("button", { name: "Add Procedure", exact: true }).click();
-  await page.getByRole("combobox", { name: "Procedure code or description", exact: true }).fill("RVS");
-  await page.getByRole("option", { name: /Surgical procedure — sample RVS/ }).click();
+  await pickLookup(page, "procedure", "RVS", "Surgical procedure — sample RVS");
   await page.getByRole("combobox", { name: /^Modifier \/ laterality/ }).click();
   await page.getByRole("option", { name: "Right", exact: true }).click();
   await page.getByRole("button", { name: "Add procedure", exact: true }).click();
@@ -216,19 +219,21 @@ try {
   await page.getByRole("checkbox", { name: "PhilHealth", exact: true }).check();
   await page.getByRole("textbox", { name: "PhilHealth amount", exact: true }).fill("100");
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
-  await expect(summary.locator(".loa-total")).toContainText("₱49,900.00");
+  await expect(summary.locator(".loa-total")).toContainText("₱50,000.00");
   for (const index of [0, 2]) {
     await expect(page.locator(".procedure-line").nth(index)).toContainText("Quantity 1");
     await expect(page.locator(".procedure-line").nth(index)).not.toContainText("Deductions");
   }
   await page.getByRole("button", { name: "Add Procedure", exact: true }).click();
-  await page.getByRole("combobox", { name: "Procedure code or description", exact: true }).fill("RVS");
-  await expect(page.getByRole("option", { name: /Surgical procedure — sample RVS/ })).toBeVisible();
+  const rvsLookup = await searchLookup(page, "procedure", "RVS");
+  await expect(rvsLookup.getByRole("row").filter({ hasText: "Surgical procedure — sample RVS" })).toBeVisible();
+  await rvsLookup.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(rvsLookup).toBeHidden();
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.getByRole("button", { name: "Review request", exact: true }).click();
   await expect(page.locator(".review-line")).toHaveCount(3);
   for (const line of await page.locator(".review-line").all()) await expect(line).toContainText("DEMO-R01");
-  await expect(page.getByRole("dialog").locator(".loa-total")).toContainText("₱49,900.00");
+  await expect(page.getByRole("dialog").locator(".loa-total")).toContainText("₱50,000.00");
   await page.getByRole("button", { name: "Back to edit", exact: true }).click();
   await page.getByRole("combobox", { name: /^LOA type/ }).click();
   await page.getByRole("option", { name: "Outpatient consultation", exact: true }).click();
@@ -264,8 +269,7 @@ try {
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(page.locator(".procedure-line").first()).toContainText("Tooth 55 · Temporary teeth");
   await page.getByRole("button", { name: "Add Procedure", exact: true }).click();
-  await page.getByRole("combobox", { name: "Procedure code or description", exact: true }).fill("Periapical radiograph");
-  await page.getByRole("option", { name: /Periapical radiograph/ }).click();
+  await pickLookup(page, "procedure", "Periapical radiograph");
   await expect(page.getByRole("button", { name: "Permanent teeth", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Temporary teeth", exact: true }).click();
   await expect(page.getByRole("button", { name: "Tooth 55 — used by another procedure", exact: true })).toBeDisabled();
@@ -311,8 +315,7 @@ try {
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(page.locator(".procedure-line").first()).toContainText("Tooth 55 · Temporary teeth");
   await page.getByRole("button", { name: "Add Procedure", exact: true }).click();
-  await page.getByRole("combobox", { name: "Procedure code or description", exact: true }).fill("Periapical radiograph");
-  await page.getByRole("option", { name: /Periapical radiograph/ }).click();
+  await pickLookup(page, "procedure", "Periapical radiograph");
   await expect(page.getByRole("button", { name: "Temporary teeth", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".dental-chart .tooth")).toHaveCount(20);
   await expect(page.getByRole("button", { name: "Tooth 55 — used by another procedure", exact: true })).toBeDisabled();
@@ -373,7 +376,7 @@ try {
     }
     await page.getByRole("button", { name: "Save changes", exact: true }).click();
   }
-  await expect(summary.locator(".loa-total")).toContainText("₱4,050.00");
+  await expect(summary.locator(".loa-total")).toContainText("₱4,150.00");
   await expect(summary.locator(".deduction-total dd")).toHaveText("₱100.00");
   await page.getByRole("button", { name: "Sample members", exact: true }).click();
   await page.getByRole("button", { name: /Alina Rivera/ }).click();
@@ -419,6 +422,14 @@ try {
   await page.getByRole("button", { name: "Edit line 1", exact: true }).click();
   await expect(page.locator(".procedure-dialog .MuiDialog-container")).toHaveCSS("opacity", "1");
   await page.screenshot({ animations: "disabled",  path: "test-results/mobile-procedure-popup.png" });
+  const doctorPopup = await searchLookup(page, "doctor", "");
+  await expect(doctorPopup.getByRole("button", { name: "Select", exact: true })).toHaveCount(3);
+  await expect(doctorPopup.getByRole("table")).toContainText("Dr. Sofia Navarro");
+  await expect(doctorPopup.getByRole("table")).not.toContainText("Dr. Adrian Flores");
+  await expect.poll(() => doctorPopup.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await page.screenshot({ animations: "disabled", path: "test-results/mobile-doctor-search.png" });
+  await doctorPopup.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Procedure doctor" })).toHaveValue("Dr. Sofia Navarro");
   await page.locator(".anatomy-panel").first().scrollIntoViewIfNeeded();
   await expect(page.getByRole("heading", { name: "Edit procedure line 1" })).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("button", { name: "Save changes", exact: true })).toBeInViewport({ ratio: 1 });
@@ -459,12 +470,10 @@ try {
   await page.getByRole('button', { name: 'Remove line 1', exact: true }).click();
   await page.getByRole('button', { name: 'Remove procedure', exact: true }).click();
   await page.getByRole('button', { name: 'Add Procedure', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Procedure code or description', exact: true }).fill('Inpatient medical care');
-  await page.getByRole('option', { name: /Inpatient medical care/ }).click();
+  await pickLookup(page, "procedure", "Inpatient medical care");
   await roomSelect.click();
   await page.getByRole('option', { name: 'Ward', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Procedure code or description', exact: true }).fill('Inpatient monitoring');
-  await page.getByRole('option', { name: /Inpatient monitoring/ }).click();
+  await pickLookup(page, "procedure", "Inpatient monitoring");
   await expect(roomSelect).toHaveText('Not selected');
   await page.setViewportSize({ width: 375, height: 850 });
   await roomSelect.click();
@@ -521,5 +530,5 @@ try {
   await page.locator('#claim-procedures').scrollIntoViewIfNeeded();
   await page.screenshot({ animations: "disabled", path:'test-results/mobile-claim.png'});
   if (errors.length || external.length) throw new Error(JSON.stringify({ errors, external }));
-  process.stdout.write(JSON.stringify({ passed: true, journeys: ["member lookup", "dental tooth and quadrant", "procedure popup save, cancel, duplicate and remove", "independent applied diagnoses", "requester details and specialties", "portal chief complaint dropdown", "mobile and email validation", "sticky navigation", "Total LOA Amount and PHP deductions", "senior age eligibility", "age-based dental defaults and manual chart selection in Add and Edit", "tooth uniqueness across procedures", "procedure dropdown", "scheduled and PAC pricing", "RVS procedure doctors", "same RVS on three independent lines", "procedure-specific and fixed room types", "ER sample journey", "replaceable Initial consultation Z71.1 default", "consultation-specific procedures", "selected option filtering", "26-point review audit", "validation", "review and simulated submission", "claim lookup, missing-charge entry and manual-review block"], widths: [320, 375, 768, 1440], externalRequests: 0, pageErrors: 0 }) + "\n");
+  process.stdout.write(JSON.stringify({ passed: true, journeys: ["member lookup", "dental tooth and quadrant", "procedure popup save, cancel, duplicate and remove", "independent applied diagnoses", "requester details and specialties", "portal chief complaint dropdown", "mobile and email validation", "sticky navigation", "Total LOA Amount and PHP deductions", "senior age eligibility", "age-based dental defaults and manual chart selection in Add and Edit", "tooth uniqueness across procedures", "requesting and procedure doctor lookups", "diagnosis and procedure lookups by code or description", "scheduled and PAC pricing", "RVS procedure doctors", "same RVS on three independent lines", "procedure-specific and fixed room types", "ER sample journey", "replaceable Initial consultation Z71.1 default", "consultation-specific procedures", "selected option filtering", "26-point review audit", "validation", "review and simulated submission", "claim lookup, missing-charge entry and manual-review block"], widths: [320, 375, 768, 1440], externalRequests: 0, pageErrors: 0 }) + "\n");
 } finally { await browser.close(); }

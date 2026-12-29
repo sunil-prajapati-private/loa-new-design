@@ -253,3 +253,15 @@ body{background:#f7f8fa!important}
   .claim-search .MuiButton-root{justify-self:start}
   .price-inputs{grid-template-columns:minmax(0,90px) minmax(0,210px)}
 }
+
+.module-switch { flex-wrap: wrap; }
+@media (max-width: 480px) {
+  .module-switch { gap: 4px; }
+  .module-switch .MuiButton-root { font-size: 12px; padding-inline: 6px; }
+}
+@media (max-width: 599px) {
+  .lookup-results tr > :not(:first-child):not(:last-child) { display: none; }
+  .lookup-results .MuiTableCell-root { padding: 10px 8px; overflow-wrap: anywhere; }
+  .lookup-results .MuiTableCell-root:last-child:not(:only-child) { width: 1%; }
+  .lookup-results .MuiButton-root { white-space: nowrap; }
+}

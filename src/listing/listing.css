@@ -1,0 +1,164 @@
+.listing-shell {
+  background: white;
+}
+.listing-HeaderContainer {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 64px;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 clamp(12px, 2.5vw, 24px);
+  background: white;
+  border-bottom: 1px solid #ddd;
+}
+.listing-HeaderControls {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.4vw, 16px);
+}
+.listing-LogoWrapper {
+  display: flex;
+  align-items: center;
+  width: clamp(128px, 21vw, 232px);
+  border-right: 2px solid #eee;
+}
+.listing-Logo {
+  width: min(31vw, 150px);
+  height: auto;
+}
+.listing-WelcomeText {
+  color: #111;
+}
+.listing-BadgeContainer,
+.listing-AccountContainer,
+.listing-Selector {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #eef3fd;
+  border: 1px solid #0a53ca;
+  border-radius: 24px;
+  color: #0a53ca;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 4px 13px;
+  white-space: nowrap;
+}
+.listing-AccountContainer {
+  background: #08825d;
+  color: white;
+  border-color: #08825d;
+  font-weight: 500;
+  gap: 0;
+}
+.listing-Selector {
+  max-width: 21vw;
+  min-height: 32px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+@media (max-width: 1100px) {
+  .listing-WelcomeText {
+    display: none;
+  }
+  .listing-LogoWrapper {
+    border: none;
+    width: auto;
+  }
+}
+@media (max-width: 768px) {
+  .listing-AccountContainer span {
+    display: none;
+  }
+  .listing-BadgeContainer,
+  .listing-AccountContainer {
+    font-size: 12px;
+    padding: 4px 7px;
+  }
+  .listing-HeaderContainer .listing-Selector {
+    display: none;
+  }
+  .listing-HeaderContainer {
+    padding-right: 6px;
+  }
+}
+@media (max-width: 370px) {
+  .listing-AccountContainer {
+    display: none;
+  }
+}
+
+/* Keep the record identifier and actions together on narrow screens. */
+@media (max-width: 599px) {
+  .summary-table,
+  .summary-table thead,
+  .summary-table tbody,
+  .summary-table tr,
+  .summary-table td {
+    display: block;
+  }
+  .summary-table > thead > tr,
+  .summary-table .summary-record {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .summary-table > thead > tr {
+    background: #0053cc;
+  }
+  .summary-table > thead th:not(:first-child):not(:last-child),
+  .summary-table table thead {
+    display: none;
+  }
+  .summary-table > thead tr .MuiTableCell-head {
+    padding: 10px;
+    border: none;
+  }
+  .summary-table > thead tr th:last-child {
+    width: auto;
+  }
+  .summary-table .summary-record {
+    padding: 8px 0;
+    border-bottom: 1px solid #dce3ef;
+  }
+  .summary-table .summary-record td,
+  .summary-table table td[data-label] {
+    padding: 4px 8px;
+    font-size: 13px;
+    white-space: normal;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  .summary-table .summary-record td:first-child {
+    font-weight: 600;
+    color: #0053cc;
+  }
+  .summary-table .summary-record td:last-child {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 0;
+    background: transparent;
+  }
+  .summary-table .summary-record td:not(:first-child):not(:last-child),
+  .summary-table table td[data-label] {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    justify-content: flex-end;
+  }
+  .summary-table td[data-label]:not(:first-child):not(:last-child)::before,
+  .summary-table table td[data-label]::before {
+    content: attr(data-label);
+    font-size: 12px;
+    color: #545563;
+    margin-right: auto;
+  }
+  .summary-table table tr {
+    padding: 6px 0;
+    border-bottom: 1px solid #dce3ef;
+  }
+}

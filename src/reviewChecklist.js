@@ -26,5 +26,5 @@ export const REVIEW_CHECKLIST = [
   [23, "Selected values and quantity", "Demo complete", "Procedure, quantity, amount and applied diagnoses appear above the tooth chart. Quantity defaults to 1; each line can uncheck diagnoses. No duplicate fee panel below the chart."],
   [24, "Total LOA Amount label", "Demo complete", "The bottom request summary and review dialog both use Total LOA Amount."],
   [25, "Initial consultation Z71.1", "Demo complete", "Initial consultation seeds Z71.1 when the diagnosis list is empty and applies it to the procedure. Clinical selections are preserved; the default can be replaced. Try Initial consultation."],
-  [26, "Total LOA Amount formula", "Demo complete with confirmed formula", "Confirmed by the user: agreed CPT + estimated additional charges − deductions. The PHP breakdown remains below. Incomplete amounts stay pending and negative totals are flagged."],
+  [26, "Total LOA Amount formula", "Demo complete", "Total LOA is the agreed CPT amount plus estimated additional charges. Deductions appear separately. Incomplete amounts stay pending."],
 ];

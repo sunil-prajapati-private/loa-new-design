@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, Autocomplete, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Drawer, IconButton, MenuItem, Snackbar, TextField } from "@mui/material";
+import { Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Drawer, IconButton, MenuItem, Snackbar, TextField } from "@mui/material";
 import { ArrowRight, BadgeCheck, Building2, Check, ChevronRight, FileCheck2, FlaskConical, Plus, RotateCcw, Stethoscope, Trash2, Upload, UserRound, X } from "lucide-react";
 import { DIAGNOSES, DOCTORS, MEMBERS, ORGANISATIONS, TYPES } from "./data.js";
 import { alignDentalLine, alignRoomLine, consultationDefaults, ER_EXCLUDED_DIAGNOSES, nextDiagnosisRank, showTodayLabel, PERMANENT_TEETH_AGE, dateLabel, dates, doctorSpecialty, newLine, procedureFor, requestErrors } from "./domain.js";
@@ -9,6 +9,7 @@ import ScenarioTabs from "./components/ScenarioTabs.jsx";
 import Shell from "./components/Shell.jsx";
 import Section from "./components/Section.jsx";
 import MemberSection from "./components/MemberSection.jsx";
+import LookupField from "./components/LookupField.jsx";
 import ProcedureDialog from "./components/ProcedureDialog.jsx";
 import ProcedureLine from "./components/ProcedureLine.jsx";
 import RequestSummary from "./components/RequestSummary.jsx";
@@ -46,7 +47,7 @@ function seededForm(kind) {
   return form;
 }
 
-export default function App({ onNavigate }) {
+export default function App({ onNavigate, active = true }) {
   const [form, setForm] = useState(initialForm);
   const [memberLoading, setMemberLoading] = useState(false);
   const [memberError, setMemberError] = useState("");
@@ -62,8 +63,15 @@ export default function App({ onNavigate }) {
   const lookup = useRef({ timer: null, generation: 0 });
   const upload = useRef(null); const errorSummary = useRef(null);
   useEffect(() => { const request = lookup.current; return () => { clearTimeout(request.timer); request.generation += 1; }; }, []);
+  if (!active) return null;
+
 
   const doctors = DOCTORS.filter((doctor) => form.type === "OLP" || form.org.doctors.includes(doctor.id));
+  const availableDiagnoses = DIAGNOSES.filter((diagnosis) =>
+    (form.type === "DENT" ? diagnosis.dental : !diagnosis.dental) &&
+    (form.type !== "EMERG" || !ER_EXCLUDED_DIAGNOSES.has(diagnosis.code)) &&
+    !form.diagnoses.some((item) => item.code === diagnosis.code)
+  );
   const errors = requestErrors(form);
   const contactValidation = contactErrors(form);
   const mobileError = (showErrors || touched.mobile) && contactValidation.mobile;
@@ -160,7 +168,14 @@ export default function App({ onNavigate }) {
           <TextField size="small" label="Mobile number" type="tel" autoComplete="tel" value={form.mobile} onChange={(event) => setField("mobile", event.target.value)} onBlur={() => touchField("mobile")} error={Boolean(mobileError)} helperText={mobileError || "Optional · 09171234567 or +639171234567"} />
           <TextField size="small" label="Email address" type="email" autoComplete="email" value={form.email} onChange={(event) => setField("email", event.target.value)} onBlur={() => touchField("email")} error={Boolean(emailError)} helperText={emailError || "Optional · maximum " + MAX_EMAIL_LENGTH + " characters"} />
         </div></div>
-        <div className="field-grid two"><TextField size="small" select label="LOA type" required value={form.type} onChange={(event) => changeType(event.target.value)}>{TYPES.map((type) => <MenuItem key={type.code} value={type.code} disabled={type.code === "DENT" && !form.org.dental}>{type.label}{type.code === "DENT" && !form.org.dental ? " — not enabled for this organisation" : ""}</MenuItem>)}</TextField><Autocomplete options={doctors} value={DOCTORS.find((doctor) => doctor.id === form.attending) ?? null} getOptionLabel={(doctor) => doctor.name} isOptionEqualToValue={(a, b) => a.id === b.id} onChange={(_event, doctor) => setField("attending", doctor?.id ?? "")} renderOption={(props, doctor) => { const { key, ...rest } = props; return <li key={key} {...rest}><div><strong>{doctor.name}</strong><small className="option-subtitle">{doctor.specialty}</small></div></li>; }} renderInput={(params) => <TextField {...params} size="small" label="Requesting / attending doctor" required helperText={"Specialty: " + doctorSpecialty(form.attending)} />} />
+        <div className="field-grid two"><TextField size="small" select label="LOA type" required value={form.type} onChange={(event) => changeType(event.target.value)}>{TYPES.map((type) => <MenuItem key={type.code} value={type.code} disabled={type.code === "DENT" && !form.org.dental}>{type.label}{type.code === "DENT" && !form.org.dental ? " — not enabled for this organisation" : ""}</MenuItem>)}</TextField>
+          <LookupField
+            kind="doctor" label="Requesting / attending doctor" required
+            options={doctors} value={DOCTORS.find((doctor) => doctor.id === form.attending) ?? null}
+            onSelect={(doctor) => setField("attending", doctor.id)}
+            onClear={() => setField("attending", "")}
+            helperText={"Specialty: " + doctorSpecialty(form.attending)}
+          />
           <TextField size="small" label="Availment type" value={form.type === "IP" ? "Inpatient" : form.type === "EMERG" ? "Emergency" : "Outpatient"} InputProps={{ readOnly: true }} /><TextField size="small" select required label="Availment / admission date" value={form.date} onChange={(event) => setForm((current) => ({ ...current, date: event.target.value, lines: current.lines.map((line) => alignDentalLine({ ...line, stale: Boolean(line.code) }, current.member, event.target.value)) }))} helperText="Three-day selection window · Philippine time">{dates().map((date, index) => <MenuItem key={date} value={date}>{dateLabel(date)}{index === 0 && showTodayLabel(form.type) ? " · Today" : ""}</MenuItem>)}</TextField></div>
         {form.type === "OPCON" && <TextField size="small" select fullWidth required label="Consultation type" value={form.consultationType} onChange={(event) => changeConsultationType(event.target.value)} sx={{ mt: 2 }}>{["Initial", "Follow up", "Clearance"].map((value) => <MenuItem key={value} value={value}>{value}</MenuItem>)}</TextField>}
         {!form.org.dental && <p className="field-note">Dental is not enabled for this organisation. Selecting a dentist does not change organisation access.</p>}
@@ -172,7 +187,12 @@ export default function App({ onNavigate }) {
         {["IP", "EMERG"].includes(form.type) && <TextField size="small" fullWidth multiline minRows={2} label="Brief history" value={form.history} onChange={(event) => setField("history", event.target.value)} inputProps={{ maxLength: 1000 }} helperText={form.history.length + " / 1,000"} sx={{ mt: 2 }} />}
         {form.diagnoses.some((dx) => dx.defaultFor === "Initial") && <p className="field-note">Z71.1 added for Initial consultation. You can replace it with the applicable diagnosis.</p>}
         <div className="diagnosis-list">{form.diagnoses.map((diagnosis) => <div className="diagnosis-row" key={diagnosis.code}><span className="diagnosis-code">{diagnosis.code}</span><span className="diagnosis-label">{diagnosis.label}</span><TextField size="small" select value={diagnosis.rank} onChange={(event) => rankDiagnosis(diagnosis.code, event.target.value)} inputProps={{ "aria-label": "Rank for " + diagnosis.code }}>{["Primary", "Secondary", "Other Diagnosis"].map((rank) => <MenuItem key={rank} value={rank}>{rank}</MenuItem>)}</TextField><IconButton aria-label={"Remove diagnosis " + diagnosis.code} onClick={() => removeDiagnosis(diagnosis.code)}><X size={16} /></IconButton></div>)}</div>
-        <Autocomplete value={null} disabled={!form.member} options={DIAGNOSES.filter((diagnosis) => (form.type === "DENT" ? diagnosis.dental : !diagnosis.dental) && (form.type !== "EMERG" || !ER_EXCLUDED_DIAGNOSES.has(diagnosis.code)) && !form.diagnoses.some((item) => item.code === diagnosis.code))} getOptionLabel={(diagnosis) => diagnosis.code + " · " + diagnosis.label} onChange={(_event, diagnosis) => addDiagnosis(diagnosis)} renderInput={(params) => <TextField {...params} size="small" label="Search and add diagnosis" placeholder="Code or description" helperText={!form.member ? "Find a sample member first." : "One Primary diagnosis is required. Use Secondary or Other Diagnosis for additional diagnoses."} />} sx={{ mt: 2 }} />
+        <LookupField
+          kind="diagnosis" label="Search and add diagnosis" disabled={!form.member}
+          options={availableDiagnoses} value={null} onSelect={addDiagnosis}
+          helperText={!form.member ? "Find a sample member first." : "One Primary diagnosis is required. Use Secondary or Other Diagnosis for additional diagnoses."}
+          sx={{ mt: 2 }}
+        />
       </Section>
       <Section id="procedures" step="4" title="Doctors & procedures" description="Choose a doctor on each line, then select from that doctor's sample catalogue." action={<Chip size="small" label={form.lines.length + (form.lines.length === 1 ? " line" : " lines")} />}>
         {!canAdd && <div className="empty-member"><Stethoscope size={23} /><span>Find a member and add a diagnosis to unlock procedure selection.</span></div>}

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Avatar, Button, Chip, IconButton, Tooltip } from "@mui/material";
-import { ArrowLeftToLine, Building2, ClipboardList, FileText, LayoutDashboard, Menu, SlidersHorizontal, FolderOpen } from "lucide-react";
+import { ArrowLeft, ArrowLeftToLine, Building2, ClipboardList, FileText, LayoutDashboard, Menu, SlidersHorizontal, FolderOpen } from "lucide-react";
 
 export default function Shell({ org, onSamples, onNotice, onNavigate, page = "loa", children }) {
   const title = page === "claims" ? "Add claim" : "Request LOA";
@@ -13,11 +13,14 @@ export default function Shell({ org, onSamples, onNotice, onNavigate, page = "lo
     </header>
     <aside className="app-rail" aria-label="Portal navigation">
       <IconButton aria-label={expanded ? "Collapse navigation" : "Expand navigation"} onClick={() => setExpanded(!expanded)}><Menu size={20} /></IconButton>
-      {[[LayoutDashboard, "Dashboard"], [FileText, "Letter of Authorization"], [ClipboardList, "Claims"], [FolderOpen, "Reports"]].map(([Icon, label]) => <Tooltip key={label} title={expanded ? "" : label} placement="right"><button className={label === module ? "nav-item active" : "nav-item"} aria-current={label === module ? "page" : undefined} aria-label={label} onClick={() => ["Letter of Authorization", "Claims"].includes(label) ? onNavigate(label === "Claims" ? "claims" : "loa") : onNotice("This module is outside the review demo.")}><Icon size={21} /><span>{label}</span></button></Tooltip>)}
+      {[[LayoutDashboard, "Dashboard"], [FileText, "Letter of Authorization"], [ClipboardList, "Claims"], [FolderOpen, "Reports"]].map(([Icon, label]) => <Tooltip key={label} title={expanded ? "" : label} placement="right"><button className={label === module ? "nav-item active" : "nav-item"} aria-current={label === module ? "page" : undefined} aria-label={label} onClick={() => ["Letter of Authorization", "Claims"].includes(label) ? onNavigate(label === "Claims" ? "claims" : "loas") : onNotice("This module is outside the review demo.")}><Icon size={21} /><span>{label}</span></button></Tooltip>)}
       <div className="rail-bottom"><IconButton aria-label="Collapse navigation" onClick={() => setExpanded(false)}><ArrowLeftToLine size={19} /></IconButton></div>
     </aside>
     <main className="page-content">
-      <nav className="module-switch" aria-label="Review pages"><Button variant={page === 'loa' ? 'contained' : 'text'} disableElevation onClick={() => onNavigate('loa')}>LOA creation</Button><Button variant={page === 'claims' ? 'contained' : 'text'} disableElevation onClick={() => onNavigate('claims')}>Claim creation</Button></nav>
+      <nav className="module-switch" aria-label="Review pages">
+        <Button startIcon={<ArrowLeft size={16}/>} onClick={()=>onNavigate(page === "claims" ? "claims" : "loas")}>{page === "claims" ? "Claims list" : "LOA list"}</Button>
+        <Button variant={page === 'loa' ? 'contained' : 'text'} disableElevation onClick={() => onNavigate('loa-add')}>LOA creation</Button><Button variant={page === 'claims' ? 'contained' : 'text'} disableElevation onClick={() => onNavigate('claim-add')}>Claim creation</Button>
+      </nav>
       <div className="page-heading"><h1>{title}</h1><Chip label="Design demo" size="small" variant="outlined" /></div>
       <div className="demo-strip"><span>Fictional data only</span><span className="demo-org">{org.name}</span></div>
       {children}
