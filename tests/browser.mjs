@@ -17,12 +17,25 @@ async function expectUnobscured(control) {
     return element.contains(hit);
   })).toBe(true);
 }
+async function expectProcedureHeaderAction() {
+  const section = page.locator("#procedures");
+  const action = section.getByRole("button", { name: "Add Procedure", exact: true });
+  await expect(action).toHaveCount(1);
+  await expect(action).toBeVisible();
+  await expect.poll(() => action.evaluate((button) => {
+    const header = button.closest(".section-heading");
+    if (!header || header.scrollWidth > header.clientWidth + 1) return false;
+    const right = header.getBoundingClientRect().right - parseFloat(getComputedStyle(header).paddingRight);
+    return Math.abs(button.getBoundingClientRect().right - right) <= 2;
+  })).toBe(true);
+}
 page.on("pageerror", (error) => errors.push(error.message));
 await page.route("**/*", (route) => { if (new URL(route.request().url()).origin !== allowedOrigin) { external.push(route.request().url()); return route.abort(); } return route.continue(); });
 try {
   await mkdir("test-results", { recursive: true });
   await page.goto(new URL("#loa-add", origin).href);
   await expect(page.getByRole("heading", { name: "Request LOA", exact: true })).toBeVisible();
+  await expectProcedureHeaderAction();
   await expect(page.getByRole("textbox", { name: /Search and add diagnosis/ })).toBeDisabled();
   // Mixed-case fragments should match anywhere in a name, description or code.
   await pickLookup(page, "doctor", "aNt", "Dr. Clara Santos", "Last name");
@@ -405,6 +418,7 @@ try {
   for (const width of [320, 375, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await expectProcedureHeaderAction();
     await page.locator("#procedures").scrollIntoViewIfNeeded();
     await expect.poll(() => page.locator(".loa-journey-nav").evaluate(el => Math.round(el.getBoundingClientRect().top))).toBe(width <= 600 ? 60 : 64);
     await page.getByRole("button", { name: "Edit line 1", exact: true }).click();

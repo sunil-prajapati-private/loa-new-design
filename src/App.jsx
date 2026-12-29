@@ -194,11 +194,13 @@ export default function App({ onNavigate, active = true }) {
           sx={{ mt: 2 }}
         />
       </Section>
-      <Section id="procedures" step="4" title="Doctors & procedures" description="Choose a doctor on each line, then select from that doctor's sample catalogue." action={<Chip size="small" label={form.lines.length + (form.lines.length === 1 ? " line" : " lines")} />}>
-        {!canAdd && <div className="empty-member"><Stethoscope size={23} /><span>Find a member and add a diagnosis to unlock procedure selection.</span></div>}
+      <Section id="procedures" step="4" title="Doctors & procedures" description="Choose a doctor on each line, then select from that doctor's sample catalogue."
+        action={<>
+          <Chip size="small" label={form.lines.length + (form.lines.length === 1 ? " line" : " lines")} />
+          <Button variant="outlined" startIcon={<Plus size={17} />} disabled={!canAdd} onClick={() => addLine()}>Add Procedure</Button>
+        </>}>
+        {!form.lines.length && <div className="empty-member"><Stethoscope size={23} /><span>{canAdd ? "No procedures added." : "Find a member and add a diagnosis to unlock procedure selection."}</span></div>}
         {form.lines.map((line, index) => <ProcedureLine key={line.id} line={line} index={index} type={form.type} member={form.member} date={form.date} medicalClass={form.medicalClass} diagnoses={form.diagnoses} onEdit={() => setEditor({ line, isNew: false, index })} onRemove={() => setRemoveLine(line)} onDuplicate={() => duplicateLine(line)} showErrors={showErrors} />)}
-        <Button variant="outlined" startIcon={<Plus size={17} />} disabled={!canAdd} onClick={() => addLine()} sx={{ mt: 1.5 }}>Add Procedure</Button>
-
       </Section>
       <Section id="documents" step="5" title="Documents & remarks" description={["OLP", "IP"].includes(form.type) ? "Supporting document required for this sample journey." : "Supporting documents are optional for this sample journey."}>
         <div className="upload-zone"><Upload size={25} /><div><strong>Add supporting documents</strong><p>{["ACU", "PEME"].includes(form.type) ? "PDF, PNG or JPEG" : "PDF, PNG, JPEG or TIFF"} · up to {["DENT", "ACU", "PEME"].includes(form.type) ? "10" : "30"} MB per file</p><small>Only filenames are kept in this tab. Nothing is uploaded.</small></div><Button variant="outlined" onClick={() => upload.current?.click()}>Choose files</Button></div>

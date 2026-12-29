@@ -254,6 +254,18 @@ body{background:#f7f8fa!important}
   .price-inputs{grid-template-columns:minmax(0,90px) minmax(0,210px)}
 }
 
+#procedures .section-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+@media (max-width: 520px) {
+  #procedures .section-heading { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
+  #procedures .section-heading .MuiChip-root { grid-column: 1; justify-self: start; }
+  #procedures .section-heading .MuiButton-root {
+    grid-column: 2; grid-row: 1 / 3; white-space: nowrap; font-size: 12px; padding-inline: 10px;
+  }
+}
+
 .module-switch { flex-wrap: wrap; }
 @media (max-width: 480px) {
   .module-switch { gap: 4px; }
