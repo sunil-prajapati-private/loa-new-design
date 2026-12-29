@@ -64,7 +64,7 @@ try {
   await shot("01-search");
   assert.deepEqual(await logs(), []);
   await click("Find member");
-  await p.getByLabel("Last name", { exact: true }).fill("Santos");
+  await p.getByLabel("Last name", { exact: true }).fill(" nTo ");
   await p.waitForTimeout(600);
   assert.deepEqual(await logs(), []);
   await p.locator("[role=dialog] button[type=submit]").click();
@@ -160,7 +160,7 @@ try {
   await click("Next");
   await modal.getByText("Dr. Paula Ong").waitFor();
   await click("Previous");
-  await p.getByLabel("Last name", { exact: true }).fill("Cruz");
+  await p.getByLabel("Last name", { exact: true }).fill("rUz");
   await modalSearch();
   await shot("07-affiliated-doctors");
   assert.equal(await button("View LOAs").count(), 2);
@@ -204,9 +204,9 @@ try {
   await click("Reset");
   await click("Claims");
   await shot("11-claims-search");
-  await p.getByLabel("Exact claim code").fill("CL-2042");
+  await p.getByLabel("Claim code", { exact: true }).fill("l-204");
   const beforeDates = await logs();
-  await p.getByLabel("Exact LOA code").fill("OP_CL-1042");
+  await p.getByLabel("LOA code", { exact: true }).fill("p_cL-10");
   await chooseDay(2, 20);
   await chooseDay(3, 20);
   assert.deepEqual(await logs(), beforeDates);
@@ -248,7 +248,7 @@ try {
   await click("Account");
   await p.getByRole("menuitem", { name: "Dr. Lea Cruz" }).click();
   await p.locator('select[aria-label="Select hospital"]').selectOption("H01");
-  await find("hospital", "Hospital name", "West");
+  await find("hospital", "Hospital name", "stFi");
   await shot("13-hospital");
   await click("Select");
   await listSearch();
@@ -266,7 +266,11 @@ try {
   await click("Find member");
   await p.getByRole("combobox", { name: "Search by" }).click();
   await p.getByRole("option", { name: "Card number" }).click();
-  await p.getByRole("textbox", { name: "Card number", exact: true }).fill("880142");
+  const card = p.getByRole("textbox", { name: "Card number", exact: true });
+  await card.fill("0142");
+  await modalSearch();
+  await expect(modal.getByRole("alert")).toContainText("complete six-digit card number");
+  await card.fill("880142");
   await p.locator("[role=dialog] button[type=submit]").click();
   await shot("14-card");
   await click("View LOAs");
@@ -295,11 +299,11 @@ try {
   await click("Find doctor");
   await p.getByRole("combobox", { name: "Search by" }).click();
   await p.getByRole("option", { name: "Provider code" }).click();
-  const exact = p.getByRole("textbox", { name: "Provider code" });
-  await exact.fill("D05");
+  const providerCode = p.getByRole("textbox", { name: "Provider code" });
+  await providerCode.fill("d05");
   await modalSearch();
   await modal.getByText("No matching affiliated doctors.").waitFor();
-  await exact.fill("D01");
+  await providerCode.fill("01");
   await modalSearch();
   await shot("20-doctor-code");
   await click("View LOAs");

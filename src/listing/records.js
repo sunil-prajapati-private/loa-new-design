@@ -164,10 +164,12 @@ export function search(loa, physician, f, page, size, sort) {
   requests.push({ operation: loa ? "LOA" : "Claim", scope: actorCode(physician), page, size, status: f.status });
   if (!physician && f.provider && !hospitalDoctors(false).some((d) => d.code === f.provider.code))
     return { items: [], more: false };
+  const code = f.code.trim().toLowerCase();
+  const loaCode = f.loaCode.trim().toLowerCase();
   const rows = headers.filter((row) => {
     if (
       row.loa !== loa ||
-      (f.code.trim() && row.code !== f.code.trim().toUpperCase()) ||
+      (code && !row.code.toLowerCase().includes(code)) ||
       (f.type && f.type !== row.type) ||
       (f.updatedFrom && row.updated < f.updatedFrom) ||
       (f.updatedTo && row.updated > f.updatedTo)
@@ -184,7 +186,7 @@ export function search(loa, physician, f, page, size, sort) {
     return visible(row.code, physician, f.organization).some(
       (l) =>
         (!f.member || l.member === f.member.code) &&
-        (!f.loaCode.trim() || l.link === f.loaCode.trim().toUpperCase()) &&
+        (!loaCode || l.link.toLowerCase().includes(loaCode)) &&
         (!desired || l.outcome === desired) &&
         (!f.provider || l[physician ? "hospital" : "doctor"] === f.provider.code) &&
         (!f.from || l.from >= f.from) &&

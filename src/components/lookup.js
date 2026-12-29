@@ -24,8 +24,7 @@ export function filterPage(rows, fields, page, size = 3) {
   const matches = rows.filter((row) =>
     terms.every(([key, text]) => {
       const value = row[key].toLowerCase();
-      if (key === "code" || key === "card") return value === text;
-      return key === "description" ? value.includes(text) : value.startsWith(text);
+      return key === "card" ? value === text : value.includes(text);
     }),
   );
   return { items: matches.slice(page * size, (page + 1) * size), more: matches.length > (page + 1) * size };

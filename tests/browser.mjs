@@ -24,7 +24,8 @@ try {
   await page.goto(new URL("#loa-add", origin).href);
   await expect(page.getByRole("heading", { name: "Request LOA", exact: true })).toBeVisible();
   await expect(page.getByRole("textbox", { name: /Search and add diagnosis/ })).toBeDisabled();
-  await pickLookup(page, "doctor", "Santos", "Dr. Clara Santos", "Last name");
+  // Mixed-case fragments should match anywhere in a name, description or code.
+  await pickLookup(page, "doctor", "aNt", "Dr. Clara Santos", "Last name");
   await expect(page.getByRole("textbox", { name: /Requesting \/ attending doctor/ })).toHaveValue("Dr. Clara Santos");
   await expect(page.locator("#request")).toContainText("Specialty: Periodontics");
   await page.getByRole("button", { name: "Find member", exact: true }).click();
@@ -80,7 +81,7 @@ try {
   await complaintField.click();
   await page.getByRole("option", { name: "Others", exact: true }).click();
   // A new diagnosis applies to every saved line and remains independent when edited.
-  await pickLookup(page, "diagnosis", "gingivitis", "Chronic gingivitis");
+  await pickLookup(page, "diagnosis", "nGiVi", "Chronic gingivitis");
   for (const line of await page.locator(".procedure-line").all()) await expect(line).toContainText("K05.1");
   await page.getByRole("button", { name: "Edit line 1", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Edit procedure line 1" })).toBeVisible();
@@ -99,7 +100,7 @@ try {
   await expect(page.locator(".line-validation")).toContainText("Keep at least one diagnosis");
   await page.getByRole("checkbox", { name: /K02.9/ }).check();
   await page.getByRole("button", { name: "Tooth 17", exact: true }).click();
-  const procedurePopup = await searchLookup(page, "procedure", "Root canal");
+  const procedurePopup = await searchLookup(page, "procedure", "cAnAl");
   await expect(procedurePopup.getByRole("row").filter({ hasText: "Root canal treatment" })).toBeVisible();
   await procedurePopup.getByRole("textbox", { name: "Description" }).fill("Oral");
   await expect(procedurePopup.getByRole("table")).toHaveCount(0);
@@ -110,7 +111,8 @@ try {
   await expect(page.getByText("Doctor or request context changed.", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Reconfirm", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Allowed amount", exact: true })).toHaveValue("₱1,300.00");
-  const currentProcedure = await searchLookup(page, "procedure", "DEMO-D03", "Code");
+  const currentProcedure = await searchLookup(page, "procedure", "Mo-d03", "Code");
+  await expect(currentProcedure.getByRole("table")).toContainText("DEMO-D03");
   await expect(currentProcedure.getByRole("table")).toContainText("₱1,300.00");
   await currentProcedure.getByRole("button", { name: "Select", exact: true }).click();
   await page.screenshot({ animations: "disabled",  path: "test-results/desktop-procedure-popup.png" });
@@ -120,7 +122,7 @@ try {
   await expect(page.locator(".procedure-line").nth(2)).toContainText("Dr. Sofia Navarro");
   await expectUnobscured(page.getByRole("button", { name: "Edit line 1", exact: true }));
   // Later diagnoses are applied without restoring a deliberately excluded diagnosis.
-  await pickLookup(page, "diagnosis", "Pulpitis");
+  await pickLookup(page, "diagnosis", "k04", "Pulpitis", "Code");
   await expect(page.locator(".procedure-line").first()).toContainText("K04.0");
   await expect(page.locator(".procedure-line").first()).not.toContainText("K05.1");
   await page.getByRole("button", { name: "Remove diagnosis K04.0" }).click();

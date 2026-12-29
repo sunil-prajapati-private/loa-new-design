@@ -43,7 +43,7 @@ function SearchDialog({ kind, title, options, doctorId, load, action, onSelect, 
   const codeLabel = member ? "Card number" : reference ? "Code" : "Provider code";
   const extra = doctor ? (load ? "Affiliation" : "Specialty") : kind === "procedure" ? "Unit price" : "";
   const labels =
-    mode === "exact"
+    mode === "identifier"
       ? { [member ? "card" : "code"]: codeLabel }
       : reference
         ? { description: "Description" }
@@ -60,11 +60,11 @@ function SearchDialog({ kind, title, options, doctorId, load, action, onSelect, 
     const terms = Object.values(fields)
       .map((value) => value.trim())
       .filter(Boolean);
-    if (mode === "exact") {
+    if (mode === "identifier") {
       if (member && !/^\d{6}$/.test(terms[0])) return setError("Enter the complete six-digit card number.");
-      if (!terms.length) return setError("Enter a complete code.");
-    } else if (!(doctor && !terms.length) && !terms.some((term) => term.length >= 3)) {
-      return setError(reference ? "Enter at least 3 characters." : "Enter at least 3 characters in one name field.");
+      if (!terms.length) return setError("Enter all or part of a code.");
+    } else if (!doctor && !terms.length) {
+      return setError(reference ? "Enter all or part of a description." : "Enter all or part of a name.");
     }
     const data = load ? load(fields, page) : clinicalPage(kind, options, fields, page, doctorId);
     setResult({ ...data, page });
@@ -116,7 +116,7 @@ function SearchDialog({ kind, title, options, doctorId, load, action, onSelect, 
             sx={{ minWidth: 152, flex: { xs: "1 1 100%", sm: "0 0 auto" } }}
           >
             <MenuItem value="name">{reference ? "Description" : "Name"}</MenuItem>
-            <MenuItem value="exact">{codeLabel}</MenuItem>
+            <MenuItem value="identifier">{codeLabel}</MenuItem>
           </TextField>
           {Object.entries(labels).map(([key, label], index) => (
             <TextField

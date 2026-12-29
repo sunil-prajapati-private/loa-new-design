@@ -197,7 +197,7 @@ export default function Listing({ loa, physician, organization, onClaim, selecti
     [open, setOpen] = useState(null),
     [size, setSize] = useState(loa ? 10 : 25);
   const scope = physician ? "hospital" : "doctor",
-    exact = loa ? "Exact LOA code" : "Exact claim code";
+    codeLabel = loa ? "LOA code" : "Claim code";
   const statuses = loa
     ? LOA_STATUS_TABS
     : CLAIM_STATUSES.map((value) => ({ value, label: value[0] + value.slice(1).toLowerCase() }));
@@ -252,7 +252,7 @@ export default function Listing({ loa, physician, organization, onClaim, selecti
       return "Select the same hospital as the account or clear the hospital filter.";
     if (Object.keys(dates).some((k) => f[k] && !dayjs(f[k]).isValid())) return "Enter a valid date.";
     if ((!f.updatedFrom || !f.updatedTo) && !f.code.trim() && !f.loaCode.trim())
-      return "Enter both last updated dates or search by an exact code.";
+      return "Enter both last updated dates or search by code.";
     if (f.updatedFrom && f.updatedTo && f.updatedFrom > f.updatedTo)
       return "Last updated from must be on or before Last updated to.";
     if (f.from && f.to && f.from > f.to) return "Availment date from must be on or before Availment date to.";
@@ -354,16 +354,16 @@ export default function Listing({ loa, physician, organization, onClaim, selecti
         >
           <TextField
             size="small"
-            placeholder={exact}
-            inputProps={{ "aria-label": exact, maxLength: 100 }}
+            placeholder={codeLabel}
+            inputProps={{ "aria-label": codeLabel, maxLength: 100 }}
             value={draft.code}
             onChange={(e) => edit({ code: e.target.value })}
           />
           {!loa && (
             <TextField
               size="small"
-              placeholder="Exact LOA code"
-              inputProps={{ "aria-label": "Exact LOA code", maxLength: 100 }}
+              placeholder="LOA code"
+              inputProps={{ "aria-label": "LOA code", maxLength: 100 }}
               value={draft.loaCode}
               onChange={(e) => edit({ loaCode: e.target.value })}
             />
